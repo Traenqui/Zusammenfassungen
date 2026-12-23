@@ -1,5 +1,5 @@
 // Template Zusammenfassung
-// (C) 2025 Nina Grässli, Jannis Tschan
+// (C) 2026 Nina Grässli, Jannis Tschan
 #import "helpers.typ": *
 
 // Global variables
@@ -55,7 +55,7 @@
 
   let font-special = (
     ..font-default,
-    font: ("JetBrainsMono NF", "JetBrains Mono", "JetBrains Mono NL"),
+    font: ("JetBrainsMono NF", "JetBrains Mono", "JetBrains Mono NL", "DejaVu Sans Mono"),
     weight: "bold",
     fill: colors.hellblau,
   )
@@ -128,6 +128,9 @@
   // Recommended workaround in Typst 0.11 until table.header is styleable
   show table.cell.where(y: 0): emph
 
+  // Set default sizing of grid
+  set grid(columns: (1fr, 1fr), gutter: 1em)
+
   // Unordered list, use with "- " or #list[]
   show list: set list(marker: "-", body-indent: 0.45em)
 
@@ -140,24 +143,27 @@
   // Quotes
   set quote(block: true, quotes: true)
   show quote: q => {
-    set align(left)
     set text(style: "italic")
     q
   }
 
   // Reference, show heading name & page number
-  show ref: ref => if ref.element.func() != heading {
-    ref
-  } else {
-    let label = ref.target
-    let header = ref.element
-    if heading-page-number-in-ref {
-      // "Heading Name" (Page X)
-      link(label, ["#header.body" (#languages.at(language).page #header.location().page())])
+  show ref: ref => {
+    if ref.element == none { panic("Label '" + str(ref.target) + "' not found!") }
+    
+    if ref.element.func() != heading {
+      ref
     } else {
-      // Chapter 1.1.1 "Heading Name"
-      let chapter-numbering = counter(heading).at(header.label)
-      link(label, [#header.supplement #numbering(header.numbering, ..chapter-numbering) "#header.body"])
+      let label = ref.target
+      let header = ref.element
+      if heading-page-number-in-ref {
+        // "Heading Name" (Page X)
+        link(label, ["#header.body" (#languages.at(language).page #header.location().page())])
+      } else {
+        // Chapter 1.1.1 "Heading Name"
+        let chapter-numbering = counter(heading).at(header.label)
+        link(label, [#header.supplement #numbering(header.numbering, ..chapter-numbering) "#header.body"])
+      }
     }
   }
 
@@ -171,17 +177,17 @@
   }
 
   // Title page configuration
-  let subtitle(subt) = [
-    #set text(..font-special, size: 1.2em)
-    #pad(bottom: 1.3em, subt)
-  ]
+  let subtitle(subt) = {
+    set text(..font-special, size: 0.7em)
+    pad(bottom: 1.3em, subt)
+  }
 
   // == Page Content ==
-  // title row
+  // The title header
   if (display-title-footer) {
-    align(left)[
-      #text(..font-special, size: 1.8em, fach-long + " | " + fach)
-      #v(1em, weak: true)
+    title[
+      #text(..font-special, size: 1.06em, fach-long + " | " + fach)
+      #v(0.6em, weak: true)
       #subtitle[Zusammenfassung]
     ]
   }
@@ -202,7 +208,12 @@
   }
 
   // Main body
-  set par(justify: true)
+  set par(
+    justify: true,
+    // Use character-level justification with recommended values
+    // https://typst.app/docs/reference/model/par/#parameters-justification-limits
+    justification-limits: (tracking: (min: -0.01em, max: 0.02em)),
+  )
   body
 
   // Appendix Documents
@@ -256,13 +267,22 @@
 }
 
 // Set a text color from the color dict for regular text
-#let tcolor(subcolor, x) = {
-  text(fill: colors.at(subcolor), style: "italic", strong(x))
+#let tcolor(subcolor, x, style: "italic") = {
+  text(fill: colors.at(subcolor), style: style, strong(x))
 }
 
-// Table cells with a cross/checkmark
+// Table cells with a checkmark, cross and tilde
 #let cell-check = table.cell(align: center, text(fill: colors.grün, weight: "bold", sym.checkmark))
 #let cell-cross = table.cell(align: center, text(fill: colors.rot, weight: "bold", sym.crossmark))
+#let cell-tilde = place(center, table.cell(
+  text(
+    fill: color.yellow,
+    weight: "bold",
+    size: 1.5em,
+    baseline: 0.1em,
+    sym.tilde.basic,
+  ),
+))
 
 // Plus/minus signs
 #let plus-green = text(fill: colors.grün, weight: "bold", sym.plus)
